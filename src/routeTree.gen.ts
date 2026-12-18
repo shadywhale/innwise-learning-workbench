@@ -17,6 +17,7 @@ import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SprintsRouteImport } from './routes/sprints'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as ApiGeminiGenerateRouteImport } from './routes/api/gemini.generate'
@@ -61,6 +62,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SprintsRoute = SprintsRouteImport.update({
   id: '/sprints',
   path: '/sprints',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
   '/sprints': typeof SprintsRoute
   '/studio': typeof StudioRoute
   '/api/gemini/generate': typeof ApiGeminiGenerateRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
   '/sprints': typeof SprintsRoute
   '/studio': typeof StudioRoute
   '/api/gemini/generate': typeof ApiGeminiGenerateRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
+  '/signup': typeof SignupRoute
   '/sprints': typeof SprintsRoute
   '/studio': typeof StudioRoute
   '/api/gemini/generate': typeof ApiGeminiGenerateRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/profile'
     | '/settings'
+    | '/signup'
     | '/sprints'
     | '/studio'
     | '/api/gemini/generate'
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/profile'
     | '/settings'
+    | '/signup'
     | '/sprints'
     | '/studio'
     | '/api/gemini/generate'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/profile'
     | '/settings'
+    | '/signup'
     | '/sprints'
     | '/studio'
     | '/api/gemini/generate'
@@ -168,6 +180,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   SettingsRoute: typeof SettingsRoute
+  SignupRoute: typeof SignupRoute
   SprintsRoute: typeof SprintsRoute
   StudioRoute: typeof StudioRoute
   ApiGeminiGenerateRoute: typeof ApiGeminiGenerateRoute
@@ -231,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sprints': {
       id: '/sprints'
       path: '/sprints'
@@ -264,6 +284,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   SettingsRoute: SettingsRoute,
+  SignupRoute: SignupRoute,
   SprintsRoute: SprintsRoute,
   StudioRoute: StudioRoute,
   ApiGeminiGenerateRoute: ApiGeminiGenerateRoute,

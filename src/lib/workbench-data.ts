@@ -174,12 +174,14 @@ export type SprintStage = (typeof sprintStages)[number];
 
 export type SprintCard = {
   id: string;
+  sprintId?: string;
   title: string;
   domain: string;
   sme: string;
   priority: string;
   note: string;
   stage: SprintStage;
+  updatedAt?: string;
 };
 
 export const initialSprintCards: SprintCard[] = [
@@ -191,6 +193,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "Medium",
     note: "Intake complete · needs gap analysis",
     stage: "Backlog / Intake",
+    updatedAt: "2026-10-21",
   },
   {
     id: "SP-32",
@@ -200,6 +203,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "Low",
     note: "Notes received from field lead",
     stage: "Backlog / Intake",
+    updatedAt: "2026-10-20",
   },
   {
     id: "SP-27",
@@ -209,6 +213,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "Urgent",
     note: "Interview recorded · transcript ready",
     stage: "SME Interview",
+    updatedAt: "2026-10-19",
   },
   {
     id: "SP-29",
@@ -218,6 +223,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "High",
     note: "SME walkthrough · Thu 10 AM",
     stage: "SME Interview",
+    updatedAt: "2026-10-18",
   },
   {
     id: "SP-24",
@@ -227,6 +233,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "High",
     note: "82% · branching script in progress",
     stage: "AI Drafting",
+    updatedAt: "2026-10-17",
   },
   {
     id: "SP-30",
@@ -236,6 +243,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "Medium",
     note: "Outline approved · drafting scripts",
     stage: "AI Drafting",
+    updatedAt: "2026-10-16",
   },
   {
     id: "SP-21",
@@ -245,6 +253,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "Medium",
     note: "Awaiting Carlos M. sign-off",
     stage: "SME Review",
+    updatedAt: "2026-10-15",
   },
   {
     id: "SP-25",
@@ -254,6 +263,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "High",
     note: "Sofia reviewing version 2",
     stage: "SME Review",
+    updatedAt: "2026-10-14",
   },
   {
     id: "SP-18",
@@ -263,6 +273,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "Medium",
     note: "94% completion · SLA up 4.2%",
     stage: "Deployed / Measuring",
+    updatedAt: "2026-10-13",
   },
   {
     id: "SP-20",
@@ -272,6 +283,7 @@ export const initialSprintCards: SprintCard[] = [
     priority: "Low",
     note: "Live on mobile field view",
     stage: "Deployed / Measuring",
+    updatedAt: "2026-10-12",
   },
 ];
 

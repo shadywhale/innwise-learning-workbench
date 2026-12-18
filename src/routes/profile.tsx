@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
+import { Settings2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getCurrentProfile, roleHome, type Profile } from "@/lib/auth";
 import { PageHeading, Panel, SavedNotice } from "@/components/workbench-ui";
@@ -89,7 +90,21 @@ function ProfilePage() {
   };
 
   const signOut = async () => {
-    await supabase?.auth.signOut();
+    if (supabase) {
+      try {
+        await Promise.race([
+          supabase.auth.signOut({ scope: "local" }),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Sign-out timed out.")), 3000),
+          ),
+        ]);
+      } catch {
+        // Local sign-out should remain available during provider outages.
+      }
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith("sb-"))
+        .forEach((key) => localStorage.removeItem(key));
+    }
     await navigate({ to: "/login", replace: true });
   };
 
@@ -112,13 +127,26 @@ function ProfilePage() {
         title="My profile"
         description="View your workspace identity and personal preferences."
         actions={
-          <button
-            type="button"
-            className="button button-secondary button-regular"
-            onClick={signOut}
-          >
-            Sign out
-          </button>
+          <>
+            {profile?.role === "admin" ? (
+              <button
+                type="button"
+                className="icon-button profile-settings-button"
+                aria-label="Open workspace settings"
+                title="Workspace settings"
+                onClick={() => navigate({ to: "/settings" })}
+              >
+                <Settings2 size={17} />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="button button-secondary button-regular"
+              onClick={signOut}
+            >
+              Sign out
+            </button>
+          </>
         }
       />
       {notice ? <SavedNotice message={notice} /> : null}

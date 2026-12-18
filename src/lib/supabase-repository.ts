@@ -30,6 +30,7 @@ type CourseRow = {
 
 type SprintRow = {
   id: string;
+  sprint_id: string;
   title: string;
   domain: string;
   sme: string;
@@ -37,6 +38,7 @@ type SprintRow = {
   note: string;
   stage: SprintCard["stage"];
   progress: number;
+  created_at?: string;
 };
 
 export async function listIntakes(): Promise<Intake[]> {
@@ -130,17 +132,19 @@ export async function listSprintItems(): Promise<SprintCard[]> {
   if (!supabase) throw new Error("Supabase is not configured.");
   const { data, error } = await supabase
     .from("sprint_items")
-    .select("id,title,domain,sme,priority,note,stage,progress")
+    .select("id,sprint_id,title,domain,sme,priority,note,stage,progress,created_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data as SprintRow[]).map((row) => ({
     id: row.id,
+    sprintId: row.sprint_id,
     title: row.title,
     domain: row.domain,
     sme: row.sme,
     priority: row.priority,
     note: row.note,
     stage: row.stage,
+    updatedAt: row.created_at,
   }));
 }
 
@@ -164,18 +168,20 @@ export async function createSprintItem(
       progress: 0,
       due_date: dueDate || null,
     })
-    .select("id,title,domain,sme,priority,note,stage,progress")
+    .select("id,sprint_id,title,domain,sme,priority,note,stage,progress,created_at")
     .single();
   if (error) throw error;
   const row = data as SprintRow;
   return {
     id: row.id,
+    sprintId: row.sprint_id,
     title: row.title,
     domain: row.domain,
     sme: row.sme,
     priority: row.priority,
     note: row.note,
     stage: row.stage,
+    updatedAt: row.created_at,
   };
 }
 
@@ -183,7 +189,14 @@ export async function updateSprintItem(card: SprintCard): Promise<void> {
   if (!supabase) throw new Error("Supabase is not configured.");
   const { error } = await supabase
     .from("sprint_items")
-    .update({ stage: card.stage, note: card.note })
+    .update({
+      title: card.title,
+      domain: card.domain,
+      sme: card.sme,
+      priority: card.priority,
+      stage: card.stage,
+      note: card.note,
+    })
     .eq("id", card.id);
   if (error) throw error;
 }

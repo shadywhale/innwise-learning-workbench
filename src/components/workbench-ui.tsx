@@ -172,16 +172,18 @@ export function Modal({
   description,
   onClose,
   children,
+  className,
 }: {
   title: string;
   description?: string;
   onClose: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <section
-        className="modal-card"
+        className={`modal-card${className ? ` ${className}` : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

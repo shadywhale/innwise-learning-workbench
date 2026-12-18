@@ -28,6 +28,7 @@ import {
   MapPin,
   MessageCircle,
   Mic2,
+  Pause,
   Play,
   Plus,
   RefreshCw,
@@ -50,7 +51,6 @@ import {
   developmentPipeline,
   initialIntakes,
   initialSprintCards,
-  nextSprintStage,
   sprintStages,
   type Intake,
   type IntakeStatus,
@@ -167,7 +167,7 @@ export function DashboardPage() {
     if (kpis.length === 0) {
       exportRows.push(["No KPI snapshots", "No imported data", "", "All regions", ""]);
     }
-    downloadCsv("avantstay-kpi-snapshot.csv", exportRows);
+    downloadCsv("AvantStay-kpi-snapshot.csv", exportRows);
     setExported(true);
   };
 
@@ -195,32 +195,7 @@ export function DashboardPage() {
         }
       />
       {exported ? <SavedNotice message="KPI snapshot downloaded as a CSV." /> : null}
-      <div className="metrics-grid">
-        <MetricCard
-          label="Guest review score · cleanliness"
-          value={resolveDashboardMetric("Guest review", kpis) || "Not imported"}
-          change={
-            kpis.find((row) => row.metric.toLowerCase().includes("guest review"))?.change || ""
-          }
-          note="latest KPI snapshot"
-          icon={<BadgeCheck size={17} />}
-        />
-        <MetricCard
-          label="SLA compliance · maintenance"
-          value={resolveDashboardMetric("SLA", kpis) || "Not imported"}
-          change={kpis.find((row) => row.metric.toLowerCase().includes("sla"))?.change || ""}
-          note="latest KPI snapshot"
-          icon={<Gauge size={17} />}
-          tone="blue"
-        />
-        <MetricCard
-          label="Frontline onboarding speed"
-          value={resolveDashboardMetric("onboarding", kpis) || "Not imported"}
-          change={kpis.find((row) => row.metric.toLowerCase().includes("onboarding"))?.change || ""}
-          note="latest KPI snapshot"
-          icon={<Timer size={17} />}
-          tone="green"
-        />
+      <div className="metrics-grid dashboard-status-grid">
         <MetricCard
           label="Active sprints & AI builds"
           value={`${analytics.activeSprintCount} active cards`}
@@ -364,77 +339,6 @@ export function DashboardPage() {
             </div>
           </Panel>
           <Panel
-            title="Learning impact"
-            subtitle="Microlearning completion vs. guest SLA failures"
-            action={
-              <span className="chart-period">
-                Last 8 weeks <ChevronRight size={13} />
-              </span>
-            }
-          >
-            <div className="chart-legend">
-              <span>
-                <i className="legend-dot legend-coral" />
-                SLA failure rate
-              </span>
-              <span>
-                <i className="legend-dot legend-sage" />
-                Course completions
-              </span>
-            </div>
-            <div
-              className="impact-chart"
-              role="img"
-              aria-label="Line chart showing guest SLA failures falling while training completion rises"
-            >
-              <div className="chart-y-labels">
-                <span>16%</span>
-                <span>12%</span>
-                <span>8%</span>
-                <span>4%</span>
-              </div>
-              <svg viewBox="0 0 360 132" preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                  <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#dc8a6e" stopOpacity=".2" />
-                    <stop offset="100%" stopColor="#dc8a6e" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path className="chart-gridline" d="M0 16H360M0 48H360M0 80H360M0 112H360" />
-                <path
-                  className="chart-area"
-                  d="M0 28 C28 30 39 40 56 48 S93 60 112 46 S145 44 168 65 S205 72 224 66 S257 73 280 88 S319 100 360 112 L360 132 L0 132Z"
-                />
-                <path
-                  className="chart-line"
-                  d="M0 28 C28 30 39 40 56 48 S93 60 112 46 S145 44 168 65 S205 72 224 66 S257 73 280 88 S319 100 360 112"
-                />
-                <path
-                  className="chart-line chart-line-sage"
-                  d="M0 115 C36 106 48 110 72 96 S104 100 128 86 S167 88 192 70 S228 74 251 58 S290 54 312 37 S340 35 360 22"
-                />
-                <circle cx="360" cy="112" r="3.5" className="chart-point" />
-              </svg>
-              <div className="chart-x-labels">
-                <span>Sep 02</span>
-                <span>Sep 16</span>
-                <span>Sep 30</span>
-                <span>Oct 14</span>
-                <span>Oct 28</span>
-              </div>
-            </div>
-            <div className="chart-insight">
-              <span className="insight-icon">
-                <Activity size={14} />
-              </span>
-              <span>
-                <strong>Live learning averages:</strong> Courses {analytics.courseCompletionPct}% ·
-                Field {analytics.fieldCompletionPct}% · Leadership{" "}
-                {analytics.leadershipCompletionPct}%.
-              </span>
-            </div>
-          </Panel>
-          <Panel
             title="Recent SME submissions"
             subtitle="Raw operational knowledge, ready to shape"
             action={
@@ -473,11 +377,18 @@ export function IntakePage() {
   const [selectedId, setSelectedId] = useState("INT-042");
   const [filter, setFilter] = useState("All submissions");
   const [newOpen, setNewOpen] = useState(false);
+  const [resultsOpen, setResultsOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [canEditIntake, setCanEditIntake] = useState(false);
   const [intakeAttachment, setIntakeAttachment] = useState<File | null>(null);
+  const [kpis, setKpis] = useState<KpiSnapshot[]>([]);
+  const [analytics, setAnalytics] = useState({
+    courseCompletionPct: 0,
+    fieldCompletionPct: 0,
+    leadershipCompletionPct: 0,
+  });
   useEffect(() => {
     let active = true;
     supabase?.auth.getSession().then(async ({ data }) => {
@@ -502,6 +413,17 @@ export function IntakePage() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    getAnalyticsSummary()
+      .then((summary) => {
+        if (!active) return;
+        setKpis(summary.kpis);
+        setAnalytics({
+          courseCompletionPct: summary.courseCompletionPct,
+          fieldCompletionPct: summary.fieldCompletionPct,
+          leadershipCompletionPct: summary.leadershipCompletionPct,
+        });
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -566,44 +488,126 @@ export function IntakePage() {
 
   return (
     <div className="page-stack">
-      <PageHeading
-        eyebrow="Operations intelligence · Page 02"
-        title="SME intake & gap analysis"
-        description="Capture what’s happening in the field, understand why, and choose the right intervention."
-        actions={
-          canEditIntake ? (
-            <Button variant="primary" onClick={() => setNewOpen(true)}>
-              <Plus size={15} />
-              New intake request
-            </Button>
-          ) : undefined
-        }
-      />
       {loading ? <InlineNotice>Loading SME intakes from Supabase…</InlineNotice> : null}
       {loadError ? <InlineNotice>{loadError}</InlineNotice> : null}
-      <div className="intake-summary-strip">
-        <div>
-          <strong>12</strong>
-          <span>Open submissions</span>
-        </div>
-        <div>
-          <strong>4</strong>
-          <span>Need SME review</span>
-        </div>
-        <div>
-          <strong>3.1 days</strong>
-          <span>Average time to triage</span>
-        </div>
-        <div className="intake-strip-note">
-          <span className="intake-strip-icon">
-            <Lightbulb size={17} />
+      <div className="intake-page-actions">
+        {canEditIntake ? (
+          <Button variant="primary" onClick={() => setNewOpen(true)}>
+            <Plus size={15} />
+            New intake request
+          </Button>
+        ) : null}
+        <Button variant="secondary" onClick={() => setResultsOpen(true)}>
+          <Activity size={15} />
+          Results
+        </Button>
+      </div>
+      {resultsOpen ? (
+        <Modal
+          title="Results"
+          description="Latest operational KPIs and learning impact."
+          className="intake-results-modal"
+          onClose={() => setResultsOpen(false)}
+        >
+          <div className="metrics-grid intake-metrics-grid">
+        <MetricCard
+          label="Guest review score · cleanliness"
+          value={resolveDashboardMetric("Guest review", kpis) || "Not imported"}
+          change={
+            kpis.find((row) => row.metric.toLowerCase().includes("guest review"))?.change || ""
+          }
+          note="latest KPI snapshot"
+          icon={<BadgeCheck size={17} />}
+        />
+        <MetricCard
+          label="SLA compliance · maintenance"
+          value={resolveDashboardMetric("SLA", kpis) || "Not imported"}
+          change={kpis.find((row) => row.metric.toLowerCase().includes("sla"))?.change || ""}
+          note="latest KPI snapshot"
+          icon={<Gauge size={17} />}
+          tone="blue"
+        />
+        <MetricCard
+          label="Frontline onboarding speed"
+          value={resolveDashboardMetric("onboarding", kpis) || "Not imported"}
+          change={kpis.find((row) => row.metric.toLowerCase().includes("onboarding"))?.change || ""}
+          note="latest KPI snapshot"
+          icon={<Timer size={17} />}
+          tone="green"
+        />
+      </div>
+      <Panel
+        title="Learning impact"
+        subtitle="Microlearning completion vs. guest SLA failures"
+        action={
+          <span className="chart-period">
+            Last 8 weeks <ChevronRight size={13} />
+          </span>
+        }
+      >
+        <div className="chart-legend">
+          <span>
+            <i className="legend-dot legend-coral" />
+            SLA failure rate
           </span>
           <span>
-            Start with the performance gap, not the course idea. Some problems need a job aid or
-            process fix instead.
+            <i className="legend-dot legend-sage" />
+            Course completions
           </span>
         </div>
-      </div>
+        <div
+          className="impact-chart"
+          role="img"
+          aria-label="Line chart showing guest SLA failures falling while training completion rises"
+        >
+          <div className="chart-y-labels">
+            <span>16%</span>
+            <span>12%</span>
+            <span>8%</span>
+            <span>4%</span>
+          </div>
+          <svg viewBox="0 0 360 132" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="intakeChartFill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#dc8a6e" stopOpacity=".2" />
+                <stop offset="100%" stopColor="#dc8a6e" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path className="chart-gridline" d="M0 16H360M0 48H360M0 80H360M0 112H360" />
+            <path
+              className="chart-area"
+              d="M0 28 C28 30 39 40 56 48 S93 60 112 46 S145 44 168 65 S205 72 224 66 S257 73 280 88 S319 100 360 112 L360 132 L0 132Z"
+            />
+            <path
+              className="chart-line"
+              d="M0 28 C28 30 39 40 56 48 S93 60 112 46 S145 44 168 65 S205 72 224 66 S257 73 280 88 S319 100 360 112"
+            />
+            <path
+              className="chart-line chart-line-sage"
+              d="M0 115 C36 106 48 110 72 96 S104 100 128 86 S167 88 192 70 S228 74 251 58 S290 54 312 37 S340 35 360 22"
+            />
+            <circle cx="360" cy="112" r="3.5" className="chart-point" />
+          </svg>
+          <div className="chart-x-labels">
+            <span>Sep 02</span>
+            <span>Sep 16</span>
+            <span>Sep 30</span>
+            <span>Oct 14</span>
+            <span>Oct 28</span>
+          </div>
+        </div>
+        <div className="chart-insight">
+          <span className="insight-icon">
+            <Activity size={14} />
+          </span>
+          <span>
+            <strong>Live learning averages:</strong> Courses {analytics.courseCompletionPct}% ·
+            Field {analytics.fieldCompletionPct}% · Leadership {analytics.leadershipCompletionPct}%.
+          </span>
+        </div>
+      </Panel>
+        </Modal>
+      ) : null}
       {notice ? <SavedNotice message={notice} /> : null}
       <div className="intake-layout">
         <Panel
@@ -1488,7 +1492,7 @@ export function LibraryPage() {
             ) : null}
             <Button
               onClick={() =>
-                downloadCsv("avantstay-course-catalog.csv", [
+                downloadCsv("AvantStay-course-catalog.csv", [
                   ["Course", "Domain", "Audience", "Status"],
                   ...courses.map((course) => [
                     course.title,
@@ -2333,30 +2337,9 @@ export function LeadershipPage() {
 
   return (
     <div className="page-stack">
-      <PageHeading
-        eyebrow="Leadership learner experience · Page 06"
-        title="Leadership & onboarding"
-        description="Role-based journeys, practical leadership scenarios, and the briefings that keep markets aligned."
-        actions={
-          <>
-            <Button>
-              <Users size={14} />
-              Market director
-            </Button>
-            <Button variant="primary" onClick={() => setShowScenario((current) => !current)}>
-              <Play size={14} />
-              {showScenario ? "Hide scenario" : "Practice scenario"}
-            </Button>
-          </>
-        }
-      />
       {leadershipNotice ? <SavedNotice message={leadershipNotice} /> : null}
       <div className="leadership-hero">
         <div className="leadership-hero-copy">
-          <span className="leadership-overline">
-            <span />
-            YOUR ONBOARDING JOURNEY
-          </span>
           <h2>
             Build your first 90 days
             <br />
@@ -2398,14 +2381,6 @@ export function LeadershipPage() {
               {done.filter(Boolean).length} of {done.length} phases complete
             </strong>
           </p>
-          <button
-            type="button"
-            onClick={() =>
-              document.getElementById("learning-path")?.scrollIntoView({ behavior: "smooth" })
-            }
-          >
-            Continue your path <ArrowRight size={13} />
-          </button>
         </div>
         <div className="hero-decoration hero-decoration-one" />
         <div className="hero-decoration hero-decoration-two" />
@@ -2494,7 +2469,16 @@ export function LeadershipPage() {
             <Panel
               title="Practice a leadership moment"
               subtitle="Scenario simulation · Owner relations"
-              action={<Tag tone="amber">Interactive</Tag>}
+              action={
+                <Button
+                  size="small"
+                  ariaLabel="Pause scenario"
+                  onClick={() => setShowScenario(false)}
+                >
+                  <Pause size={13} />
+                  Pause
+                </Button>
+              }
             >
               <div className="scenario-intro">
                 <span className="scenario-icon">
@@ -2570,11 +2554,16 @@ export function LeadershipPage() {
             <Panel
               title="Scenario practice"
               subtitle="Practice responding to the moments that matter"
+              action={
+                <Button size="small" onClick={() => setShowScenario(true)}>
+                  <Play size={13} />
+                  Resume
+                </Button>
+              }
             >
               <div className="empty-state">
                 <Play size={22} />
                 <strong>Scenario practice is paused</strong>
-                <span>Choose “Practice scenario” above to continue.</span>
               </div>
             </Panel>
           )}
@@ -2624,9 +2613,14 @@ export function LeadershipPage() {
 export function SprintPage() {
   const [cards, setCards] = useState(initialSprintCards);
   const [newOpen, setNewOpen] = useState(false);
+  const [editingCard, setEditingCard] = useState<SprintCard | null>(null);
   const [signoffsOpen, setSignoffsOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [noticeSequence, setNoticeSequence] = useState(0);
+  const [noticeLeaving, setNoticeLeaving] = useState(false);
   const [filter, setFilter] = useState("All domains");
+  const [sprintPeriod, setSprintPeriod] = useState<"current" | "past" | "future">("current");
+  const [selectedAssignee, setSelectedAssignee] = useState("All assignees");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [canManageSprints, setCanManageSprints] = useState(false);
@@ -2642,6 +2636,20 @@ export function SprintPage() {
       signed_off_at: string | null;
     }>
   >([]);
+  const showNotice = (message: string) => {
+    setNotice(message);
+    setNoticeLeaving(false);
+    setNoticeSequence((sequence) => sequence + 1);
+  };
+  useEffect(() => {
+    if (!notice) return;
+    const leaveTimer = window.setTimeout(() => setNoticeLeaving(true), 3650);
+    const clearTimer = window.setTimeout(() => setNotice(""), 4000);
+    return () => {
+      window.clearTimeout(leaveTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [notice, noticeSequence]);
   useEffect(() => {
     let active = true;
     supabase?.auth.getSession().then(async ({ data }) => {
@@ -2679,16 +2687,36 @@ export function SprintPage() {
       active = false;
     };
   }, []);
-  const filteredCards =
-    filter === "All domains" ? cards : cards.filter((card) => card.domain === filter);
-  const moveCard = async (card: SprintCard) => {
-    const next = nextSprintStage(card.stage);
-    if (next === card.stage) return;
-    await moveCardToStage(card, next);
-  };
+  const sprintNumbers = cards.flatMap((card) => {
+    const sprintNumber = card.sprintId?.match(/\d+/)?.[0];
+    return sprintNumber ? [Number(sprintNumber)] : [];
+  });
+  const previousSprintNumber = Math.max(...sprintNumbers.filter((number) => number < 4), -Infinity);
+  const futureSprintNumber = Math.min(...sprintNumbers.filter((number) => number > 4), Infinity);
+  const filteredCards = cards.filter((card) => {
+    const sprintNumberText = card.sprintId?.match(/\d+/)?.[0];
+    const sprintNumber = sprintNumberText ? Number(sprintNumberText) : 4;
+    const matchesPeriod = sprintNumberText
+      ? sprintPeriod === "current"
+        ? sprintNumber === 4
+        : sprintPeriod === "past"
+          ? sprintNumber === previousSprintNumber
+          : sprintNumber === futureSprintNumber
+      : sprintPeriod === "current";
+    const matchesDomain = filter === "All domains" || card.domain === filter;
+    const matchesAssignee = selectedAssignee === "All assignees" || card.sme === selectedAssignee;
+    return matchesPeriod && matchesDomain && matchesAssignee;
+  });
+  const assignees = [...new Set(cards.map((card) => card.sme).filter(Boolean))].sort();
+  const periodLabel =
+    sprintPeriod === "past"
+      ? "Past Sprint"
+      : sprintPeriod === "future"
+        ? "Future Sprint"
+        : "Current sprint";
   const moveCardToStage = async (card: SprintCard, next: SprintCard["stage"]) => {
     if (next === card.stage) return;
-    const moved = { ...card, stage: next };
+    const moved = { ...card, stage: next, updatedAt: new Date().toISOString() };
     try {
       await updateSprintItem(moved);
       await recordSprintMove(moved, card.stage, next);
@@ -2698,15 +2726,42 @@ export function SprintPage() {
         const signoffs = await listSprintSignoffs();
         setSignoffs(signoffs);
       }
-      setNotice(`${card.title} moved to ${next}.`);
+      showNotice(`${card.title} moved to ${next}.`);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not move the sprint item.");
+      showNotice(error instanceof Error ? error.message : "Could not move the sprint item.");
     }
   };
+  const saveCardEdits = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingCard) return;
+    const formData = new FormData(event.currentTarget);
+    const updated: SprintCard = {
+      ...editingCard,
+      title: String(formData.get("title") ?? "").trim() || editingCard.title,
+      domain: String(formData.get("domain") ?? editingCard.domain),
+      sme: String(formData.get("sme") ?? editingCard.sme),
+      priority: String(formData.get("priority") ?? editingCard.priority),
+      note: String(formData.get("description") ?? "").trim() || editingCard.note,
+      stage: String(formData.get("stage") ?? editingCard.stage) as SprintCard["stage"],
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      await updateSprintItem(updated);
+      setCards((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setEditingCard(null);
+      showNotice(`${updated.title} updated.`);
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : "Could not update the sprint item.");
+    }
+  };
+
   const createCard = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const title = String(formData.get("title") ?? "").trim();
+    const description = String(formData.get("description") ?? "").trim();
     if (!title) return;
     const card: SprintCard = {
       id: `SP-${Date.now().toString().slice(-6)}`,
@@ -2714,7 +2769,7 @@ export function SprintPage() {
       domain: String(formData.get("domain") ?? "Operations"),
       sme: String(formData.get("sme") ?? "Unassigned"),
       priority: String(formData.get("priority") ?? "Medium"),
-      note: "New sprint item · ready for intake",
+      note: description || "New sprint item · ready for intake",
       stage: "Backlog / Intake",
     };
     try {
@@ -2722,81 +2777,146 @@ export function SprintPage() {
       const saved = await createSprintItem(card, "SPR-4", dueDate || undefined);
       setCards((current) => [saved, ...current]);
       setNewOpen(false);
-      setNotice("New sprint item saved to Supabase.");
+      showNotice("New sprint item saved to Supabase.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save the sprint item.");
+      showNotice(error instanceof Error ? error.message : "Could not save the sprint item.");
     }
   };
 
   return (
-    <div className="page-stack">
-      <PageHeading
-        eyebrow="Project delivery · Page 07"
-        title="Agile sprint board"
-        description="Keep learning builds moving from operational need through SME sign-off and into the field."
-        actions={
-          <>
-            <Button onClick={() => setSignoffsOpen(true)}>
-              <Users size={14} />
-              SME sign-off tracker
-            </Button>
-            {canManageSprints ? (
-              <Button variant="primary" onClick={() => setNewOpen(true)}>
-                <Plus size={14} />
-                Create new sprint item
-              </Button>
-            ) : null}
-          </>
-        }
-      />
-      {notice ? <SavedNotice message={notice} /> : null}
+    <div className="page-stack sprint-page">
       {loading ? <InlineNotice>Loading sprint items from Supabase…</InlineNotice> : null}
       {loadError ? <InlineNotice>{loadError}</InlineNotice> : null}
       <div className="sprint-overview">
-        <div className="sprint-picker">
-          <span className="sprint-icon">
-            <CalendarDays size={16} />
-          </span>
-          <span>
-            <small>ACTIVE SPRINT</small>
-            <strong>Sprint 4: LatAm & Field Efficiency</strong>
-            <small>Oct 14 – Nov 01 · 8 work items</small>
-          </span>
-          <ChevronRight size={14} />
-        </div>
-        <div className="sprint-target">
-          <span>
-            <strong>68%</strong> sprint goal complete
-          </span>
-          <ProgressBar value={68} />
-          <small>5 of 8 learning builds shipped</small>
-        </div>
-        <div className="sprint-members">
-          <span>Active members</span>
-          <div className="member-stack">
-            <i>SG</i>
-            <i>ML</i>
-            <i>ER</i>
-            <span>+5</span>
+        {notice ? (
+          <div
+            className={`sprint-toast${noticeLeaving ? " sprint-toast-exit" : ""}`}
+            role="status"
+            aria-live="polite"
+          >
+            <Check size={14} aria-hidden="true" />
+            {notice}
+          </div>
+        ) : null}
+        <div className="sprint-view-filters">
+          <div className="sprint-control-menu sprint-period-menu">
+            <button
+              type="button"
+              className="sprint-filter-pill"
+              aria-label={`Sprint period filter. Showing ${periodLabel}. Choose a period.`}
+              aria-haspopup="true"
+              onClick={() => setSprintPeriod("current")}
+            >
+              Current Sprint
+            </button>
+            <div className="sprint-period-options">
+              <button
+                type="button"
+                className={`sprint-period-option${sprintPeriod === "past" ? " sprint-period-option-active" : ""}`}
+                aria-pressed={sprintPeriod === "past"}
+                onClick={() => setSprintPeriod("past")}
+              >
+                Past Sprint
+              </button>
+              <button
+                type="button"
+                className={`sprint-period-option${sprintPeriod === "future" ? " sprint-period-option-active" : ""}`}
+                aria-pressed={sprintPeriod === "future"}
+                onClick={() => setSprintPeriod("future")}
+              >
+                Future Sprint
+              </button>
+            </div>
+          </div>
+          <div className="sprint-control-menu sprint-domain-menu">
+            <button
+              type="button"
+              className="sprint-filter-pill"
+              aria-label={`Filter by domain${filter === "All domains" ? "" : `: ${filter}`}`}
+              aria-haspopup="true"
+            >
+              By Domain
+              {filter !== "All domains" ? (
+                <span className="sprint-filter-selection">{filter}</span>
+              ) : null}
+            </button>
+            <div className="sprint-domain-options">
+              {[
+                "All domains",
+                "Housekeeping",
+                "Maintenance",
+                "Field tech",
+                "Guest services",
+                "Leadership",
+                "Owner relations",
+                "Operations",
+                "Onboarding",
+              ].map((domain) => (
+                <button
+                  type="button"
+                  className={`sprint-domain-option${filter === domain ? " sprint-domain-option-active" : ""}`}
+                  key={domain}
+                  onClick={() => setFilter(domain)}
+                >
+                  {domain}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="sprint-control-menu sprint-assignee-menu">
+            <button
+              type="button"
+              className="sprint-filter-pill"
+              aria-label={`Filter by assignee${selectedAssignee === "All assignees" ? "" : `: ${selectedAssignee}`}`}
+              aria-haspopup="true"
+            >
+              By Assignee
+              {selectedAssignee !== "All assignees" ? (
+                <span className="sprint-filter-selection">{selectedAssignee}</span>
+              ) : null}
+            </button>
+            <div className="sprint-assignee-options">
+              {["All assignees", ...assignees].map((assignee) => (
+                <button
+                  type="button"
+                  className={`sprint-assignee-option${selectedAssignee === assignee ? " sprint-assignee-option-active" : ""}`}
+                  key={assignee}
+                  onClick={() => setSelectedAssignee(assignee)}
+                >
+                  {assignee}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="sprint-view-actions">
+            <Button
+              className="sprint-action-pill"
+              ariaLabel="Open SME sign-off tracker"
+              onClick={() => setSignoffsOpen(true)}
+            >
+              <Users size={14} />
+              <span className="sprint-action-label">SME sign-off tracker</span>
+            </Button>
+            {canManageSprints ? (
+              <Button
+                className="sprint-action-pill"
+                variant="primary"
+                ariaLabel="Create new sprint item"
+                onClick={() => setNewOpen(true)}
+              >
+                <Plus size={14} />
+                <span className="sprint-action-label">New Item</span>
+              </Button>
+            ) : null}
           </div>
         </div>
-        <SelectField
-          label="Filter by domain"
-          value={filter}
-          options={[
-            "All domains",
-            "Housekeeping",
-            "Maintenance",
-            "Field tech",
-            "Guest services",
-            "Leadership",
-            "Owner relations",
-            "Operations",
-            "Onboarding",
-          ]}
-          onChange={setFilter}
-        />
       </div>
+      {filteredCards.length === 0 ? (
+        <div className="sprint-filter-empty">
+          No work items found for {periodLabel.toLowerCase()}
+          {selectedAssignee !== "All assignees" ? ` assigned to ${selectedAssignee}` : ""}.
+        </div>
+      ) : null}
       <div className="sprint-board" aria-label="Sprint board columns">
         {sprintStages.map((stage, index) => {
           const stageCards = filteredCards.filter((card) => card.stage === stage);
@@ -2816,17 +2936,7 @@ export function SprintPage() {
                 <div>
                   <span className={`column-dot column-dot-${index}`} />
                   <h2>{stage}</h2>
-                  <span className="column-count">{stageCards.length}</span>
                 </div>
-                {canManageSprints ? (
-                  <button
-                    type="button"
-                    aria-label={`Add item to ${stage}`}
-                    onClick={() => setNewOpen(true)}
-                  >
-                    <Plus size={15} />
-                  </button>
-                ) : null}
               </div>
               <div className="sprint-card-stack">
                 {stageCards.map((card) => (
@@ -2835,6 +2945,15 @@ export function SprintPage() {
                     key={card.id}
                     draggable={canManageSprints}
                     onDragStart={(event) => event.dataTransfer.setData("text/sprint-card", card.id)}
+                    onClick={() => setEditingCard(card)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setEditingCard(card);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
                   >
                     <div className="sprint-card-top">
                       <Tag
@@ -2852,20 +2971,22 @@ export function SprintPage() {
                       >
                         {card.domain}
                       </Tag>
-                      <button
-                        type="button"
-                        aria-label={`More actions for ${card.title}`}
-                        onClick={() => setNotice(`${card.title} · ${card.id}`)}
+                      <Tag
+                        tone={
+                          card.priority === "Urgent" || card.priority === "High"
+                            ? "coral"
+                            : card.priority === "Medium"
+                              ? "amber"
+                              : "green"
+                        }
                       >
-                        •••
-                      </button>
+                        {card.priority}
+                      </Tag>
                     </div>
                     <h3>{card.title}</h3>
                     <div className="sprint-card-owner">
                       <Users size={13} />
                       <span>SME: {card.sme}</span>
-                      <span>·</span>
-                      <span>Priority: {card.priority}</span>
                     </div>
                     <p className="sprint-card-note">
                       <span
@@ -2881,12 +3002,6 @@ export function SprintPage() {
                       </span>
                       {card.note}
                     </p>
-                    {card.stage === "AI Drafting" ? (
-                      <ProgressBar
-                        value={card.id === "SP-24" ? 82 : 45}
-                        label={card.id === "SP-24" ? "82% drafted" : "45% drafted"}
-                      />
-                    ) : null}{" "}
                     {card.stage === "SME Review" && canSignoffSprints ? (
                       <div className="sprint-review-actions">
                         <Button
@@ -2907,9 +3022,9 @@ export function SprintPage() {
                               } else {
                                 await recordSprintNudge(signoff);
                               }
-                              setNotice(`In-app nudge sent to ${card.sme}.`);
+                              showNotice(`In-app nudge sent to ${card.sme}.`);
                             } catch (error) {
-                              setNotice(
+                              showNotice(
                                 error instanceof Error ? error.message : "Could not send nudge.",
                               );
                             }
@@ -2925,20 +3040,16 @@ export function SprintPage() {
                     ) : null}
                     <div className="sprint-card-bottom">
                       <span>{card.id}</span>
-                      {card.stage !== "Deployed / Measuring" && canManageSprints ? (
-                        <button
-                          type="button"
-                          className="move-card-button"
-                          onClick={() => moveCard(card)}
-                        >
-                          Move to next stage <ArrowRight size={12} />
-                        </button>
-                      ) : (
-                        <span className="live-badge">
-                          <span />
-                          Live · measuring
-                        </span>
-                      )}
+                      <span>
+                        {card.updatedAt
+                          ? new Intl.DateTimeFormat("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                              timeZone: "UTC",
+                            }).format(new Date(card.updatedAt))
+                          : "Oct 21, 2026"}
+                      </span>
                     </div>
                   </article>
                 ))}
@@ -2947,27 +3058,73 @@ export function SprintPage() {
           );
         })}
       </div>
-      <div className="sprint-bottom-note">
-        <span>
-          <Lightbulb size={15} />
-          Cards are saved to Supabase.
-        </span>
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              setCards(await listSprintItems());
-              setNotice("Sprint board refreshed from Supabase.");
-            } catch (error) {
-              setNotice(
-                error instanceof Error ? error.message : "Could not refresh the sprint board.",
-              );
-            }
-          }}
+      {editingCard ? (
+        <Modal
+          title="Edit sprint item"
+          description={`Update ${editingCard.id} and its sprint details.`}
+          onClose={() => setEditingCard(null)}
         >
-          Refresh board <RefreshCw size={13} />
-        </button>
-      </div>
+          <form className="modal-form" onSubmit={saveCardEdits}>
+            <label className="field-label">
+              <span>Learning build</span>
+              <input name="title" defaultValue={editingCard.title} required autoFocus />
+            </label>
+            <label className="field-label">
+              <span>Description</span>
+              <textarea name="description" defaultValue={editingCard.note} rows={4} />
+            </label>
+            <div className="modal-two-col">
+              <label className="field-label">
+                <span>Domain</span>
+                <select name="domain" defaultValue={editingCard.domain}>
+                  <option>Housekeeping</option>
+                  <option>Maintenance</option>
+                  <option>Field tech</option>
+                  <option>Guest services</option>
+                  <option>Leadership</option>
+                  <option>Operations</option>
+                  <option>Onboarding</option>
+                </select>
+              </label>
+              <label className="field-label">
+                <span>Priority</span>
+                <select name="priority" defaultValue={editingCard.priority}>
+                  <option>Medium</option>
+                  <option>High</option>
+                  <option>Urgent</option>
+                  <option>Low</option>
+                </select>
+              </label>
+            </div>
+            <div className="modal-two-col">
+              <label className="field-label">
+                <span>SME owner</span>
+                <select name="sme" defaultValue={editingCard.sme}>
+                  <option>Sofia G.</option>
+                  <option>Marcus L.</option>
+                  <option>Elena R.</option>
+                  <option>Carlos M.</option>
+                  <option>Unassigned</option>
+                </select>
+              </label>
+              <label className="field-label">
+                <span>Stage</span>
+                <select name="stage" defaultValue={editingCard.stage}>
+                  {sprintStages.map((stage) => (
+                    <option key={stage}>{stage}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="modal-footer">
+              <Button onClick={() => setEditingCard(null)}>Cancel</Button>
+              <Button variant="primary" type="submit">
+                Save changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
       {newOpen ? (
         <Modal
           title="Create sprint item"
@@ -2978,6 +3135,14 @@ export function SprintPage() {
             <label className="field-label">
               <span>Learning build</span>
               <input name="title" placeholder="e.g. Pool heater quick reset" required autoFocus />
+            </label>
+            <label className="field-label">
+              <span>Description</span>
+              <textarea
+                name="description"
+                placeholder="Explain the project, current problem, and expected outcome"
+                rows={4}
+              />
             </label>
             <div className="modal-two-col">
               <label className="field-label">
@@ -3071,9 +3236,9 @@ export function SprintPage() {
                             onClick={async () => {
                               try {
                                 await recordSprintNudge(signoff);
-                                setNotice(`In-app nudge sent to ${card.sme}.`);
+                                showNotice(`In-app nudge sent to ${card.sme}.`);
                               } catch (error) {
-                                setNotice(
+                                showNotice(
                                   error instanceof Error ? error.message : "Could not send nudge.",
                                 );
                               }
@@ -3087,9 +3252,9 @@ export function SprintPage() {
                               try {
                                 await updateSprintSignoff(signoff.id, "Approved");
                                 setSignoffs(await listSprintSignoffs());
-                                setNotice(`${card.sme} sign-off approved.`);
+                                showNotice(`${card.sme} sign-off approved.`);
                               } catch (error) {
-                                setNotice(
+                                showNotice(
                                   error instanceof Error
                                     ? error.message
                                     : "Could not approve sign-off.",
@@ -3109,9 +3274,9 @@ export function SprintPage() {
                                   "Changes requested in sprint tracker.",
                                 );
                                 setSignoffs(await listSprintSignoffs());
-                                setNotice(`${card.sme} was asked for changes.`);
+                                showNotice(`${card.sme} was asked for changes.`);
                               } catch (error) {
-                                setNotice(
+                                showNotice(
                                   error instanceof Error
                                     ? error.message
                                     : "Could not record sign-off changes.",
